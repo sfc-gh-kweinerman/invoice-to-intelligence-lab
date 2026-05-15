@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+.snowflake/
+*.egg-info/
+invoices_demo_tmp/

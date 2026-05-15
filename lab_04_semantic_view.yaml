@@ -1,0 +1,489 @@
+name: LEGAL_SPEND_SEMANTIC_VIEW
+description: >
+  Semantic view over legal spend data for Summit Ridge Financial.
+  Covers outside counsel invoices, attorney time entries, and expenses
+  across litigation, regulatory, corporate, IP, employment, and real estate matters.
+
+tables:
+  - name: INVOICES
+    description: >
+      Header-level invoice data from outside law firms. Each row is one invoice
+      covering a billing period for a specific legal matter.
+    base_table:
+      database: LEGAL_SPEND_DB
+      schema: PUBLIC
+      table: INVOICES
+
+    dimensions:
+      - name: INVOICE_ID
+        description: Unique system identifier for each invoice record.
+        expr: INVOICE_ID
+        data_type: TEXT
+
+      - name: INVOICE_NUMBER
+        description: >
+          The invoice number as printed on the document (e.g. SRF-INV-0001).
+          Primary business identifier for invoices.
+        expr: INVOICE_NUMBER
+        data_type: TEXT
+        sample_values:
+          - "SRF-INV-0001"
+          - "SRF-INV-0015"
+          - "SRF-INV-0040"
+
+      - name: FIRM_NAME
+        description: >
+          Name of the law firm that issued the invoice.
+          Also referred to as outside counsel, vendor, or firm.
+        expr: FIRM_NAME
+        data_type: TEXT
+        synonyms:
+          - "law firm"
+          - "outside counsel"
+          - "vendor"
+          - "firm"
+        sample_values:
+          - "Harrison, Cole & Partners LLP"
+          - "Whitfield Regulatory Group PC"
+          - "Dunham Wright Corporate LLP"
+          - "Baxter Monroe LLP"
+          - "Thornton Pike Associates LLP"
+
+      - name: PRACTICE_AREA
+        description: >
+          The legal practice area of the firm for this invoice.
+          Used to categorize spend by type of legal work.
+        expr: PRACTICE_AREA
+        data_type: TEXT
+        synonyms:
+          - "category"
+          - "type of work"
+          - "legal category"
+          - "practice"
+        sample_values:
+          - "Securities Litigation"
+          - "SEC / OCC Compliance"
+          - "AML / BSA Compliance"
+          - "M&A / Corporate Counsel"
+          - "Class Action Defense"
+          - "Employment / Labor"
+          - "Regulatory Investigations"
+
+      - name: FIRM_ADDRESS
+        description: Mailing address of the law firm.
+        expr: FIRM_ADDRESS
+        data_type: TEXT
+
+      - name: FIRM_CONTACT
+        description: Contact information for the firm (email, phone).
+        expr: FIRM_CONTACT
+        data_type: TEXT
+
+      - name: MATTER_NUMBER
+        description: >
+          Client matter number assigned by Summit Ridge Financial.
+          Links invoices to specific legal matters for tracking.
+        expr: MATTER_NUMBER
+        data_type: TEXT
+        synonyms:
+          - "matter"
+          - "case number"
+          - "matter ID"
+        sample_values:
+          - "SRF-2025-LIT-001"
+          - "SRF-2025-REG-002"
+          - "SRF-2025-MAA-001"
+
+      - name: MATTER_DESCRIPTION
+        description: >
+          Description of the legal matter (e.g. Shareholder Derivative Action).
+        expr: MATTER_DESCRIPTION
+        data_type: TEXT
+        synonyms:
+          - "case description"
+          - "matter name"
+          - "case"
+
+      - name: BILLING_PERIOD
+        description: The billing period covered by the invoice (e.g. July 2025).
+        expr: BILLING_PERIOD
+        data_type: TEXT
+        synonyms:
+          - "period"
+          - "month"
+
+      - name: PO_NUMBER
+        description: Purchase order number for the invoice.
+        expr: PO_NUMBER
+        data_type: TEXT
+
+      - name: PAYMENT_TERMS
+        description: Payment terms (e.g. Net 30).
+        expr: PAYMENT_TERMS
+        data_type: TEXT
+
+    time_dimensions:
+      - name: ISSUE_DATE
+        description: >
+          The date the invoice was issued. Primary date for time-based analysis.
+        expr: ISSUE_DATE
+        data_type: DATE
+        synonyms:
+          - "invoice date"
+          - "date"
+          - "issued"
+
+      - name: DUE_DATE
+        description: The date by which payment is due.
+        expr: DUE_DATE
+        data_type: DATE
+        synonyms:
+          - "payment due date"
+          - "due"
+
+      - name: CREATED_AT
+        description: Timestamp when the record was created in our system.
+        expr: CREATED_AT
+        data_type: TIMESTAMP
+
+    facts:
+      - name: SERVICES_TOTAL
+        description: >
+          Total for professional services (attorney/staff time) on this invoice.
+        expr: SERVICES_TOTAL
+        data_type: NUMBER
+        synonyms:
+          - "professional fees"
+          - "legal fees"
+          - "time charges"
+
+      - name: EXPENSES_TOTAL
+        description: >
+          Total for costs and expenses advanced (filing fees, expert witnesses, etc.).
+          Zero if no expenses on this invoice.
+        expr: EXPENSES_TOTAL
+        data_type: NUMBER
+        synonyms:
+          - "costs"
+          - "disbursements"
+          - "out of pocket"
+
+      - name: SUBTOTAL
+        description: Subtotal before tax (services + expenses).
+        expr: SUBTOTAL
+        data_type: NUMBER
+
+      - name: TAX_RATE
+        description: Tax rate as a percentage (e.g. 5.8 means 5.8%).
+        expr: TAX_RATE
+        data_type: NUMBER
+
+      - name: TAX_AMOUNT
+        description: Tax amount in dollars.
+        expr: TAX_AMOUNT
+        data_type: NUMBER
+
+      - name: TOTAL_DUE
+        description: >
+          Final total amount due on the invoice after tax.
+          This is the amount Summit Ridge Financial must pay.
+        expr: TOTAL_DUE
+        data_type: NUMBER
+        synonyms:
+          - "total"
+          - "amount due"
+          - "invoice amount"
+          - "spend"
+          - "cost"
+
+    metrics:
+      - name: TOTAL_LEGAL_SPEND
+        description: Sum of all invoice totals across selected invoices.
+        expr: SUM(TOTAL_DUE)
+        data_type: NUMBER
+        synonyms:
+          - "total spend"
+          - "total cost"
+          - "total billing"
+
+      - name: AVERAGE_INVOICE_AMOUNT
+        description: Average invoice total amount.
+        expr: AVG(TOTAL_DUE)
+        data_type: NUMBER
+
+      - name: INVOICE_COUNT
+        description: Count of invoices.
+        expr: COUNT(DISTINCT INVOICE_NUMBER)
+        data_type: NUMBER
+        synonyms:
+          - "number of invoices"
+          - "how many invoices"
+
+      - name: TOTAL_SERVICES_FEES
+        description: Sum of all professional services fees.
+        expr: SUM(SERVICES_TOTAL)
+        data_type: NUMBER
+
+      - name: TOTAL_EXPENSES
+        description: Sum of all costs and expenses.
+        expr: SUM(EXPENSES_TOTAL)
+        data_type: NUMBER
+
+      - name: MATTER_COUNT
+        description: Count of distinct legal matters.
+        expr: COUNT(DISTINCT MATTER_NUMBER)
+        data_type: NUMBER
+        synonyms:
+          - "number of matters"
+          - "how many matters"
+
+  - name: TIME_ENTRIES
+    description: >
+      Attorney and staff time entries from each invoice. Each row is one
+      time entry showing who worked, what they did, hours billed, and rate.
+    base_table:
+      database: LEGAL_SPEND_DB
+      schema: PUBLIC
+      table: TIME_ENTRIES
+
+    dimensions:
+      - name: INVOICE_NUMBER
+        description: Invoice number this time entry belongs to.
+        expr: INVOICE_NUMBER
+        data_type: TEXT
+
+      - name: LINE_NUMBER
+        description: Sequential line number within the invoice.
+        expr: LINE_NUMBER
+        data_type: NUMBER
+
+      - name: ATTORNEY_NAME
+        description: >
+          Name of the attorney or staff member who performed the work.
+        expr: ATTORNEY_NAME
+        data_type: TEXT
+        synonyms:
+          - "attorney"
+          - "lawyer"
+          - "timekeeper"
+          - "staff"
+
+      - name: TITLE
+        description: >
+          Title of the attorney or staff (Partner, Senior Associate, Associate, Paralegal).
+        expr: TITLE
+        data_type: TEXT
+        synonyms:
+          - "role"
+          - "position"
+          - "level"
+        sample_values:
+          - "Partner"
+          - "Senior Associate"
+          - "Associate"
+          - "Paralegal"
+
+      - name: WORK_DESCRIPTION
+        description: Description of the work performed in this time entry.
+        expr: WORK_DESCRIPTION
+        data_type: TEXT
+        synonyms:
+          - "task"
+          - "activity"
+          - "service"
+
+    facts:
+      - name: HOURS
+        description: Number of hours billed for this time entry.
+        expr: HOURS
+        data_type: NUMBER
+        synonyms:
+          - "time"
+          - "hours billed"
+
+      - name: HOURLY_RATE
+        description: Hourly billing rate in dollars for this timekeeper.
+        expr: HOURLY_RATE
+        data_type: NUMBER
+        synonyms:
+          - "rate"
+          - "billing rate"
+
+      - name: AMOUNT
+        description: Total amount for this time entry (hours * rate).
+        expr: AMOUNT
+        data_type: NUMBER
+        synonyms:
+          - "line total"
+          - "billed amount"
+
+    metrics:
+      - name: TOTAL_HOURS_BILLED
+        description: Sum of all hours billed.
+        expr: SUM(HOURS)
+        data_type: NUMBER
+
+      - name: TOTAL_TIME_CHARGES
+        description: Sum of all time entry amounts.
+        expr: SUM(AMOUNT)
+        data_type: NUMBER
+
+      - name: AVERAGE_HOURLY_RATE
+        description: Average hourly billing rate across all time entries.
+        expr: AVG(HOURLY_RATE)
+        data_type: NUMBER
+        synonyms:
+          - "avg rate"
+
+      - name: TIME_ENTRY_COUNT
+        description: Count of time entries.
+        expr: COUNT(*)
+        data_type: NUMBER
+
+  - name: EXPENSE_ITEMS
+    description: >
+      Costs and expenses advanced by firms on behalf of the client.
+      Includes filing fees, expert witnesses, travel, document production, etc.
+    base_table:
+      database: LEGAL_SPEND_DB
+      schema: PUBLIC
+      table: EXPENSE_ITEMS
+
+    dimensions:
+      - name: INVOICE_NUMBER
+        description: Invoice this expense belongs to.
+        expr: INVOICE_NUMBER
+        data_type: TEXT
+
+      - name: LINE_NUMBER
+        description: Sequential line number.
+        expr: LINE_NUMBER
+        data_type: NUMBER
+
+      - name: DESCRIPTION
+        description: Description of the expense (e.g. Expert Witness Fees, Filing Fees).
+        expr: DESCRIPTION
+        data_type: TEXT
+        synonyms:
+          - "expense type"
+          - "cost category"
+          - "disbursement"
+
+    facts:
+      - name: AMOUNT
+        description: Dollar amount of the expense.
+        expr: AMOUNT
+        data_type: NUMBER
+        synonyms:
+          - "expense amount"
+          - "cost"
+
+    metrics:
+      - name: TOTAL_EXPENSE_AMOUNT
+        description: Sum of all expense amounts.
+        expr: SUM(AMOUNT)
+        data_type: NUMBER
+
+      - name: EXPENSE_ITEM_COUNT
+        description: Count of expense items.
+        expr: COUNT(*)
+        data_type: NUMBER
+
+relationships:
+  - name: INVOICE_TO_TIME_ENTRIES
+    left_table: INVOICES
+    right_table: TIME_ENTRIES
+    join_type: left_outer
+    relationship_columns:
+      - left_column: INVOICE_NUMBER
+        right_column: INVOICE_NUMBER
+
+  - name: INVOICE_TO_EXPENSES
+    left_table: INVOICES
+    right_table: EXPENSE_ITEMS
+    join_type: left_outer
+    relationship_columns:
+      - left_column: INVOICE_NUMBER
+        right_column: INVOICE_NUMBER
+
+verified_queries:
+  - name: total_legal_spend
+    question: What is the total legal spend across all invoices?
+    sql: |
+      SELECT SUM(TOTAL_DUE) AS TOTAL_LEGAL_SPEND
+      FROM LEGAL_SPEND_DB.PUBLIC.INVOICES
+
+  - name: spend_by_practice_area
+    question: Break down legal spend by practice area
+    sql: |
+      SELECT PRACTICE_AREA,
+             COUNT(DISTINCT INVOICE_NUMBER) AS INVOICE_COUNT,
+             SUM(TOTAL_DUE) AS TOTAL_SPEND
+      FROM LEGAL_SPEND_DB.PUBLIC.INVOICES
+      GROUP BY PRACTICE_AREA
+      ORDER BY TOTAL_SPEND DESC
+
+  - name: spend_by_firm
+    question: Which law firm has the highest total billing?
+    sql: |
+      SELECT FIRM_NAME, PRACTICE_AREA,
+             COUNT(DISTINCT INVOICE_NUMBER) AS INVOICE_COUNT,
+             SUM(TOTAL_DUE) AS TOTAL_SPEND
+      FROM LEGAL_SPEND_DB.PUBLIC.INVOICES
+      GROUP BY FIRM_NAME, PRACTICE_AREA
+      ORDER BY TOTAL_SPEND DESC
+
+  - name: avg_hourly_rate_by_title
+    question: What is the average hourly rate by attorney title?
+    sql: |
+      SELECT TITLE,
+             COUNT(DISTINCT ATTORNEY_NAME) AS ATTORNEYS,
+             ROUND(AVG(HOURLY_RATE), 0) AS AVG_RATE,
+             ROUND(SUM(HOURS), 1) AS TOTAL_HOURS,
+             ROUND(SUM(AMOUNT), 2) AS TOTAL_BILLED
+      FROM LEGAL_SPEND_DB.PUBLIC.TIME_ENTRIES
+      GROUP BY TITLE
+      ORDER BY AVG_RATE DESC
+
+  - name: top_matters_by_cost
+    question: Which legal matters have cost the most?
+    sql: |
+      SELECT MATTER_NUMBER, MATTER_DESCRIPTION,
+             FIRM_NAME, PRACTICE_AREA,
+             SUM(TOTAL_DUE) AS TOTAL_COST
+      FROM LEGAL_SPEND_DB.PUBLIC.INVOICES
+      GROUP BY MATTER_NUMBER, MATTER_DESCRIPTION, FIRM_NAME, PRACTICE_AREA
+      ORDER BY TOTAL_COST DESC
+
+  - name: monthly_spend_trend
+    question: Show me monthly legal spend trends
+    sql: |
+      SELECT BILLING_PERIOD,
+             COUNT(*) AS INVOICES,
+             SUM(TOTAL_DUE) AS MONTHLY_SPEND
+      FROM LEGAL_SPEND_DB.PUBLIC.INVOICES
+      GROUP BY BILLING_PERIOD
+      ORDER BY BILLING_PERIOD
+
+  - name: top_billing_attorneys
+    question: Who are the top billing attorneys?
+    sql: |
+      SELECT ATTORNEY_NAME, TITLE,
+             ROUND(AVG(HOURLY_RATE), 0) AS AVG_RATE,
+             ROUND(SUM(HOURS), 1) AS TOTAL_HOURS,
+             ROUND(SUM(AMOUNT), 2) AS TOTAL_BILLED
+      FROM LEGAL_SPEND_DB.PUBLIC.TIME_ENTRIES
+      GROUP BY ATTORNEY_NAME, TITLE
+      ORDER BY TOTAL_BILLED DESC
+      LIMIT 15
+
+  - name: expense_categories
+    question: What are the top expense categories?
+    sql: |
+      SELECT DESCRIPTION,
+             COUNT(*) AS FREQUENCY,
+             SUM(AMOUNT) AS TOTAL_AMOUNT,
+             AVG(AMOUNT) AS AVG_AMOUNT
+      FROM LEGAL_SPEND_DB.PUBLIC.EXPENSE_ITEMS
+      GROUP BY DESCRIPTION
+      ORDER BY TOTAL_AMOUNT DESC
