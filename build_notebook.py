@@ -148,23 +148,7 @@ sql("""SELECT
         scores => TRUE
     ) AS scored_extraction;""")
 
-md("### Quick extract across multiple invoices -- spot the formatting issues")
 
-sql("""SELECT
-    relative_path AS file_name,
-    AI_EXTRACT(
-        file => TO_FILE('@INVOICE_STAGE', relative_path),
-        responseFormat => {
-            'invoice_number': 'Invoice number',
-            'total_due': 'Total amount due, number only no $ or commas',
-            'firm_name': 'Law firm name',
-            'matter_number': 'Client matter number'
-        }
-    ) AS quick_extract
-FROM DIRECTORY(@INVOICE_STAGE)
-WHERE relative_path ILIKE '%.pdf'
-ORDER BY relative_path
-LIMIT 5;""")
 
 md("### Bulk extract all 40 invoices into RAW_INVOICES (~3-5 min)")
 
