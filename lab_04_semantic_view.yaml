@@ -13,6 +13,9 @@ tables:
       database: LEGAL_SPEND_DB
       schema: PUBLIC
       table: INVOICES
+    primary_key:
+      columns:
+        - INVOICE_NUMBER
 
     dimensions:
       - name: INVOICE_ID
@@ -200,7 +203,6 @@ tables:
       - name: TOTAL_LEGAL_SPEND
         description: Sum of all invoice totals across selected invoices.
         expr: SUM(TOTAL_DUE)
-        data_type: NUMBER
         synonyms:
           - "total spend"
           - "total cost"
@@ -209,12 +211,10 @@ tables:
       - name: AVERAGE_INVOICE_AMOUNT
         description: Average invoice total amount.
         expr: AVG(TOTAL_DUE)
-        data_type: NUMBER
 
       - name: INVOICE_COUNT
         description: Count of invoices.
         expr: COUNT(DISTINCT INVOICE_NUMBER)
-        data_type: NUMBER
         synonyms:
           - "number of invoices"
           - "how many invoices"
@@ -222,17 +222,14 @@ tables:
       - name: TOTAL_SERVICES_FEES
         description: Sum of all professional services fees.
         expr: SUM(SERVICES_TOTAL)
-        data_type: NUMBER
 
       - name: TOTAL_EXPENSES
         description: Sum of all costs and expenses.
         expr: SUM(EXPENSES_TOTAL)
-        data_type: NUMBER
 
       - name: MATTER_COUNT
         description: Count of distinct legal matters.
         expr: COUNT(DISTINCT MATTER_NUMBER)
-        data_type: NUMBER
         synonyms:
           - "number of matters"
           - "how many matters"
@@ -321,24 +318,20 @@ tables:
       - name: TOTAL_HOURS_BILLED
         description: Sum of all hours billed.
         expr: SUM(HOURS)
-        data_type: NUMBER
 
       - name: TOTAL_TIME_CHARGES
         description: Sum of all time entry amounts.
         expr: SUM(AMOUNT)
-        data_type: NUMBER
 
       - name: AVERAGE_HOURLY_RATE
         description: Average hourly billing rate across all time entries.
         expr: AVG(HOURLY_RATE)
-        data_type: NUMBER
         synonyms:
           - "avg rate"
 
       - name: TIME_ENTRY_COUNT
         description: Count of time entries.
         expr: COUNT(*)
-        data_type: NUMBER
 
   - name: EXPENSE_ITEMS
     description: >
@@ -382,26 +375,22 @@ tables:
       - name: TOTAL_EXPENSE_AMOUNT
         description: Sum of all expense amounts.
         expr: SUM(AMOUNT)
-        data_type: NUMBER
 
       - name: EXPENSE_ITEM_COUNT
         description: Count of expense items.
         expr: COUNT(*)
-        data_type: NUMBER
 
 relationships:
-  - name: INVOICE_TO_TIME_ENTRIES
-    left_table: INVOICES
-    right_table: TIME_ENTRIES
-    join_type: left_outer
+  - name: TIME_ENTRIES_TO_INVOICES
+    left_table: TIME_ENTRIES
+    right_table: INVOICES
     relationship_columns:
       - left_column: INVOICE_NUMBER
         right_column: INVOICE_NUMBER
-
-  - name: INVOICE_TO_EXPENSES
-    left_table: INVOICES
-    right_table: EXPENSE_ITEMS
-    join_type: left_outer
+  
+  - name: EXPENSES_TO_INVOICE
+    left_table: EXPENSE_ITEMS
+    right_table: INVOICES
     relationship_columns:
       - left_column: INVOICE_NUMBER
         right_column: INVOICE_NUMBER
